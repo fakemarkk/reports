@@ -26,7 +26,7 @@
 
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ input: $('input').value, edits: doc ? T.exportEdits(doc) : null, sig: $('sig').value, addSig: $('addSig').checked }));
+      localStorage.setItem(KEY, JSON.stringify({ input: $('input').value, edits: doc ? T.exportEdits(doc) : null, sig: $('sig').value }));
     } catch (e) { /* storage full / disabled: ignore */ }
   }
   function load() {
@@ -117,7 +117,7 @@
     row._node = r;
     r.appendChild(el('div', 'idx', String(n)));
     (row.kind === 'tow' ? T.TOW_FIELDS : T.FIELDS).forEach(function (k) { r.appendChild(fieldInput(row, k)); });
-    var req = row.kind === 'tow' ? [row.towText].join('') : row.remark.join('\n');
+    var req = row.kind === 'tow' ? (row.remark.length ? 'ขอ: ' + row.remark.join(' ') + '\n' : '') + row.towText : row.remark.join('\n');
     var rq = el('div', 'req', req);
     rq.title = 'ที่การบินไทยขอ (จะไม่ถูกส่งกลับ)';
     r.appendChild(rq);
@@ -159,7 +159,7 @@
     return r;
   }
 
-  function opts() { return { signature: $('sig').value, addSignature: $('addSig').checked }; }
+  function opts() { return { signature: $('sig').value, addSignature: true }; }
 
   function refresh() {
     if (!doc) return;
@@ -225,7 +225,6 @@
   });
   $('input').addEventListener('input', function () { save(); });
   $('sig').addEventListener('input', function () { refresh(); });
-  $('addSig').addEventListener('change', function () { refresh(); });
   $('btnNightAll').addEventListener('click', function () { doc.rows.forEach(function (r) { if (canNight(r) && !isNight(r)) setNight(r, true); }); refresh(); });
   $('btnNightNone').addEventListener('click', function () { doc.rows.forEach(function (r) { if (canNight(r) && isNight(r)) setNight(r, false); }); refresh(); });
   $('btnCopy').addEventListener('click', function () {
@@ -252,7 +251,6 @@
   var st = load();
   if (st) {
     if (st.sig != null) $('sig').value = st.sig;
-    $('addSig').checked = !!st.addSig;
     if (st.input) { $('input').value = st.input; doParse(st.edits); $('parseInfo').textContent += ' (เปิดงานที่ทำค้างไว้)'; }
   }
 })();

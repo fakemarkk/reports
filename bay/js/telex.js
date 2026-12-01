@@ -31,9 +31,13 @@
     if (t[i] && t[i].v === 'PARKING' && t[i + 1] && t[i + 1].v === 'BAY') { isTow = true; bayKw = i; i += 2; }
     else if (t[i] && t[i].v === 'BAY') { isTow = true; bayKw = i; i += 1; }
     if (isTow) {
-      var row = { kind: 'tow', text: line, fields: f, spans: spans, reqBay: '', pax: '', extra: '' };
+      var row = { kind: 'tow', text: line, fields: f, spans: spans, reqBay: '', pax: '', extra: '', remark: [], remarkStart: null };
       if (t[i]) { row.reqBay = t[i].v; i++; }
-      if (t[i] && PAX.test(t[i].v)) { row.pax = t[i].v; i++; }
+      if (t[i] && (PAX.test(t[i].v) || /^P\d+$/.test(t[i].v))) {
+        row.pax = t[i].v; i++;
+        // anything after the PAX / P-number is TG's request remark -> replaced by the bay in the reply
+        if (t[i]) { row.remarkStart = t[i].s; row.remark = [line.slice(t[i].s).trim()]; }
+      }
       row.extra = t[i] ? line.slice(t[i].s).trim() : '';
       row.towText = line.slice(t[bayKw].s).trim();
       return row;
@@ -82,7 +86,7 @@
         else if (lastRow && /^\s{6,}\S/.test(line)) {
           it = { kind: 'cont', text: line, row: lastRow };
           if (lastRow.kind === 'flight') lastRow.remark.push(tr);
-          else lastRow.extra = (lastRow.extra ? lastRow.extra + ' / ' : '') + tr;
+          else { lastRow.extra = (lastRow.extra ? lastRow.extra + ' / ' : '') + tr; if (lastRow.remarkStart != null) lastRow.remark.push(tr); }
         }
         else { it = { kind: 'unknown', text: line }; }
       }
@@ -171,6 +175,14 @@
     var bay = norm(row.bay);
     if (row.kind === 'tow') {
       var base = towLine(row);
+      if (row.remarkStart != null) {
+        // replace the request remark with the bay, keeping its column
+        var cut = base.length - (row.text.replace(/\s+$/, '').length - row.remarkStart);
+        var pre = base.slice(0, cut).replace(/\s+$/, '');
+        if (!bay) return pre;
+        var rc = cut > pre.length ? cut : pre.length + 2;
+        return padTo(pre, rc) + bay;
+      }
       if (!bay) return base;
       var tc = tpl.towBayCol != null && tpl.towBayCol > base.length ? tpl.towBayCol : base.length + 1;
       return padTo(base, tc) + bay;
@@ -182,7 +194,7 @@
     return padTo(pre, col) + bay;
   }
 
-  /* opts: { signature: 'BRGDS/AOCC', addSignature: bool } */
+  /* opts: { signature: 'BRGDS/AOCC', addSignature: true (default: always end with the signature) } */
   function generate(doc, opts) {
     opts = opts || {};
     var sig = opts.signature == null ? 'BRGDS/AOCC' : String(opts.signature).trim().toUpperCase();
@@ -196,7 +208,7 @@
         default: out.push(it.text.replace(/\s+$/, ''));
       }
     });
-    if (!hadSig && opts.addSignature && sig) out.push(sig);
+    if (!hadSig && opts.addSignature !== false && sig) out.push(sig);
     return out.join('\n');
   }
 
@@ -205,11 +217,15 @@
     b = norm(b); if (!b) return '';
     return b.split(/\s*->\s*|\s+|\(/)[0];
   }
-  function windowOf(row, period) {
+  function windowOf(row, period, doc) {
     var a = hm(row.fields.inTime);
     if (a == null) return null;
     if (period && period.end != null && period.start != null && period.end < period.start && a < period.start - 360) a += 1440;
-    if (row.kind === 'tow') return [a - 60, a]; // towed to bay shortly before departure (approximation)
+    if (row.kind === 'tow') {
+      // tow time = aircraft starts occupying the new bay; holds it for 60 minutes only
+      // (the towing row's flight number is itself the departure, leaving soon after the tow)
+      return [a, a + 60];
+    }
     var outF = norm(row.fields.outFlt), b = hm(row.fields.outTime);
     if (!outF || outF === 'NIGHT STOP' || b == null) return [a, a + 720, true];
     var m = outF.match(/\/(\d{1,2})$/);
@@ -227,7 +243,8 @@
     Object.keys(byBay).forEach(function (k) {
       var list = byBay[k];
       for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
-        var A = windowOf(list[i], doc.period), B = windowOf(list[j], doc.period);
+        if (norm(list[i].fields.reg) && norm(list[i].fields.reg) === norm(list[j].fields.reg)) continue; // same aircraft
+        var A = windowOf(list[i], doc.period, doc), B = windowOf(list[j], doc.period, doc);
         if (!A || !B) continue;
         if (A[0] < B[1] && B[0] < A[1]) {
           w.push({ type: 'overlap', row: list[i].id, row2: list[j].id, bay: k,
