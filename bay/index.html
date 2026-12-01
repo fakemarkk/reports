@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>เติมหลุมจอด telex (ทดลอง)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>เติมหลุมจอด telex <span class="ver">version v0.1</span></h1>
+  <p class="sub">วาง telex ขอหลุมจอด → ใส่หลุม → คัดลอก telex ส่งกลับ &nbsp;·&nbsp; ข้อมูลอยู่ในเครื่องนี้เท่านั้น ไม่ส่งไปไหน</p>
+</header>
+
+<main>
+  <section class="card" id="step1">
+    <h2><span class="num">1</span> วาง telex ขอหลุมจอด</h2>
+    <textarea id="input" spellcheck="false" placeholder="วาง telex BAY ... RQ ทั้งฉบับตรงนี้ (วางหลายหน้าต่อกันได้)"></textarea>
+    <div class="btns">
+      <button id="btnParse" class="primary">อ่าน telex</button>
+      <button id="btnDemo">ลองด้วยตัวอย่างสมมติ</button>
+      <button id="btnClear" class="danger">ล้างทั้งหมด</button>
+    </div>
+    <p id="parseInfo" class="info"></p>
+  </section>
+
+  <section class="card hidden" id="step2">
+    <h2><span class="num">2</span> ใส่หลุมจอด</h2>
+    <p class="hint">พิมพ์หลุมในช่องสีเหลือง (กด Enter เพื่อไปแถวถัดไป) · แก้เที่ยวบิน ทะเบียน เวลาได้ทุกช่อง ช่องที่แก้จะเป็นสีฟ้า · แถวที่ไม่ส่งกลับกด “ตัดออก”</p>
+    <div class="btns small">
+      <button id="btnNightAll">ใส่ NIGHT STOP ให้ทุกแถวที่ไม่มีขาออก</button>
+      <button id="btnNightNone">เอา NIGHT STOP ออกทั้งหมด</button>
+    </div>
+    <div id="rows"></div>
+    <div id="unknownBox" class="unknown hidden"></div>
+  </section>
+
+  <section class="card hidden" id="step3">
+    <h2><span class="num">3</span> telex ส่งกลับ</h2>
+    <div class="sigrow">
+      <label for="sig">ลงท้าย</label>
+      <input id="sig" type="text" value="BRGDS/AOCC" autocomplete="off" spellcheck="false">
+      <label class="chk"><input type="checkbox" id="addSig"> ใส่ลงท้ายให้ด้วย ถ้า telex เดิมไม่มี</label>
+    </div>
+    <div id="warnings"></div>
+    <pre id="output"></pre>
+    <div class="btns">
+      <button id="btnCopy" class="primary">คัดลอก telex</button>
+      <button id="btnDownload">ดาวน์โหลดเป็นไฟล์ .txt</button>
+    </div>
+    <p id="copyMsg" class="info"></p>
+  </section>
+</main>
+
+<footer class="foot">หน้าทดลอง · ทำงานในเบราว์เซอร์อย่างเดียว · งานที่ทำค้างไว้จะจำไว้ในเครื่องนี้ กด “ล้างทั้งหมด” เพื่อลบ</footer>
+
+<script src="js/telex.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
