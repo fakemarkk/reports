@@ -117,6 +117,7 @@ function lines(m,pg){
   const L=[],first=!pg||!!pg.head,last=!pg||!!pg.sig;
   const fl=pg?m.flights.slice(pg.a,pg.b):m.flights;
   if(first){
+  L.push({k:"gap1",t:""}); // v1.10.8 เว้นบรรทัดว่าง 1 บรรทัดเหนือหัวกระดาษ
   L.push({k:"ttl",t:"แบบฟอร์มการจัดส่งข้อมูลให้ผู้บริหาร ทอท."},{k:"ttl",t:"ผ่านระบบโทรศัพท์มือถือ (SMS)"});
   // ค่าหลังป้าย ถึง/วันที่/จาก/เรื่อง จัดคอลัมน์ด้วยแท็บ (ตำแหน่ง HD_TAB) ไม่ใช้ช่องว่าง
   L.push({k:"to",t:["ถึง","ศูนย์รักษาความปลอดภัย ทสภ. (SCC)"]});
@@ -150,7 +151,7 @@ function sigLeft(m){const L=lines(m).filter(x=>x.k==="sig"||x.k==="pos"||x.k==="
 // ระยะย่อหน้า (twips): before/after, ind = เยื้องซ้าย, hang = เยื้องลอย
 // gap ก่อน/หลังบรรทัด "- มีเที่ยวบิน..." = 1 บรรทัด 16pt (360tw), ระหว่างเที่ยวบิน = 1 บรรทัดว่าง (382tw)
 function spec(k,sigL,inline){return ({
-  top:{after:160,bold:true}, ttl:{after:160,bold:true,jc:"center"}, to:{after:20,tab:HD_TAB}, hd:{after:20,tab:HD_TAB},
+  gap1:{after:0}, top:{after:160,bold:true}, ttl:{after:160,bold:true,jc:"center"}, to:{after:20,tab:HD_TAB}, hd:{after:20,tab:HD_TAB},
   dash:{before:360,after:20,ind:900},
   fl1:{before:360,after:20,ind:1650,hang:240,keep:true}, fl:{before:382,after:20,ind:1650,hang:240,keep:true},
   sub:{after:20,ind:1900,keep:true}, subl:{after:20,ind:1900},
