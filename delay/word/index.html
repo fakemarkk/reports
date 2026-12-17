@@ -321,7 +321,7 @@ function pageHide(){if(hiddenAt===null)hiddenAt=Date.now()}
 function pageBack(){const t=hiddenAt;hiddenAt=null;if(t!==null&&Date.now()-t>36e5)autoDates()}
 function readDraft(){try{const o=JSON.parse(store.get("delay_draft")||"null");return o&&Array.isArray(o.flights)?withShift(o,"delay_word"):null}catch(e){return null}}
 function data(){return D||{d1:"",period:"17.00-08.00",flights:[]}}
-function w(){return {smsDate:$("smsDate").value,smsTime:$("smsTime").value,name:$("recName").value,pos:$("recPos").value,sigDate:$("sigDate").value,sigPos:sigPos()}}
+function w(){return {smsDate:$("smsDate").value,smsTime:$("smsTime").value,name:$("recName").value,pos:$("recPos").value,sigDate:$("sigDate").value,sigPos:sigPos(),unit:unit()}}
 function model(){return DL.model(data(),w())}
 // ---------- ตรวจช่องที่ยังว่าง (แสดงบนหน้าจอเท่านั้น) ----------
 // คืนค่า [{k, l, href?}] — href = ลิงก์กลับไปช่องในหน้ารายงาน
