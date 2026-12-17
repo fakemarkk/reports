@@ -9,6 +9,9 @@ const CAUSES=["AIRCRAFT ROTATION","TECHNICAL PROBLEM","WEATHER","LATE ARRIVAL","
 const DEF_POS="หน.พนง.งานกะ ศูนย์ควบคุมปฏิบัติการเขตการบิน AOCC";
 // หน่วยงานของหัวหน้า AOCC (หมุนเวียน) ค่าเริ่มต้นตัวแรก
 const UNITS=["งพบ.สบบ.ฝปข.ทสภ.", "งกบ.สบบ.ฝปข.ทสภ.", "งบจ.สบข.ฝปข.ทสภ."];
+// เบอร์โทรในบรรทัด "จาก" ของเอกสาร ตามหน่วยงานที่เลือก (ไม่รู้จัก = ตัวแรก)
+const UNIT_TEL={"งพบ.สบบ.ฝปข.ทสภ.":"24103","งกบ.สบบ.ฝปข.ทสภ.":"24108","งบจ.สบข.ฝปข.ทสภ.":"24112"};
+function unitTel(u){return UNIT_TEL[UNITS.includes(u)?u:UNITS[0]]}
 // เปลี่ยนชื่อหน่วยงานที่อยู่ในข้อความตำแหน่ง (ถ้ามี) เป็นหน่วยงานที่เลือก
 function swapUnit(t,u){return String(t==null?"":t).split(/(งพบ\.สบบ\.ฝปข\.ทสภ\.|งกบ\.สบบ\.ฝปข\.ทสภ\.|งบจ\.สบข\.ฝปข\.ทสภ\.)/).map((x,i)=>i%2?u:x).join("")}
 const s=x=>(x==null?"":String(x)).trim();
@@ -99,7 +102,8 @@ function model(d,w){
   const sd=pd(s(w.smsDate)),gd=pd(s(w.sigDate));
   return {range:S.range,smsTime:normTime(w.smsTime),subj:S.end,p:S.p,count:fl.length,flights:fl,
     name:s(w.name),pos:s(w.pos),sigDate:gd?th(gd):(sd?th(sd):""),smsDate:sd?th(sd):"",
-    sigPos:s(w.sigPos)==="after"?"after":"bottom"};
+    sigPos:s(w.sigPos)==="after"?"after":"bottom",
+    unit:UNITS.includes(s(w.unit))?s(w.unit):UNITS[0]};
 }
 // ช่องว่างไว้เขียนเพิ่มเมื่อไม่มีค่า (ไม่ใช้จุดไข่ปลา)
 function blank(n){return NB+" ".repeat(Math.max(n-2,1))+NB}
@@ -118,7 +122,7 @@ function lines(m,pg){
   L.push({k:"to",t:["ถึง","ศูนย์รักษาความปลอดภัย ทสภ. (SCC)"]});
   // บรรทัดบน = วันที่/เวลาที่ส่งรายงาน (วันเดียว) · บรรทัดเรื่อง = ช่วงวันที่ของผลัด
   L.push({k:"hd",t:["วันที่",or(m.smsDate,14)+"  เวลา "+or(m.smsTime,8)+" น."]});
-  L.push({k:"hd",t:["จาก","ศูนย์ควบคุมปฏิบัติการเขตการบิน AOCC (โทร. 24103)"]});
+  L.push({k:"hd",t:["จาก","ศูนย์ควบคุมปฏิบัติการเขตการบิน AOCC (โทร. "+unitTel(m.unit)+")"]});
   L.push({k:"hd",t:["เรื่อง","แจ้งข้อมูลเที่ยวบินล่าช้า  วันที่ "+or(m.range,12)+"  ช่วงเวลา "+m.p[0]+" - "+m.p[1]+" น."]});
   L.push({k:"dash",t:"มีเที่ยวบินล่าช้ามากกว่า 3 ชั่วโมง จำนวน "+m.count+" เที่ยวบิน ดังนี้"});
   }
@@ -199,6 +203,6 @@ function pageHTML(m,pg){
   return '<div class="a4-body">'+all.filter(x=>!isSig(x)).map(p).join("")
     +'<div class="sigb'+(m.sigPos==="after"?" after":"")+'" style="margin-left:'+L.toFixed(1)+'px">'+all.filter(isSig).map(p).join("")+'</div></div>';
 }
-const api={M,BKK,CAUSES,DEF_POS,UNITS,swapUnit,th,iso,normTime,toMin,shift,newFlight,labels,setDir,hasData,fmtDur,calcDelay,routeText,lineText,defaultSmsDate,nowTime,model,lines,textW,sigLeft,bodyXml,buildDocx,fileBase,pageHTML,MIME};
+const api={M,BKK,CAUSES,DEF_POS,UNITS,swapUnit,UNIT_TEL,unitTel,th,iso,normTime,toMin,shift,newFlight,labels,setDir,hasData,fmtDur,calcDelay,routeText,lineText,defaultSmsDate,nowTime,model,lines,textW,sigLeft,bodyXml,buildDocx,fileBase,pageHTML,MIME};
 if(typeof module!=="undefined"&&module.exports) module.exports=api; else root.DelayLib=api;
 })(typeof window!=="undefined"?window:this);
