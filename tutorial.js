@@ -36,11 +36,16 @@
     box.setAttribute("role", "dialog");
     box.innerHTML = "<h3>" + o.title + "</h3>" + o.html;
     var row = document.createElement("div"); row.className = "tu-row"; box.appendChild(row);
-    if (o.step) { var s = document.createElement("span"); s.textContent = "ขั้นที่ " + o.step + " จาก 3"; row.appendChild(s); }
+    if (o.step) { var s = document.createElement("span"); s.textContent = "ขั้นที่ " + o.step + " จาก 4"; row.appendChild(s); }
     (o.buttons || [["ข้าม", "", skip]]).forEach(function (b) { button(row, b[0], b[1], b[2]); });
     if (target) {
       target.scrollIntoView({ block: "center" });
-      if (o.next) {
+      if (o.next && o.fake) {
+        // ลองกดเฉยๆ: ดักก่อนถึงปุ่มจริง จะได้ไม่คัดลอกและไม่จดประวัติ
+        var trap = function (e) { if (!target.contains(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); end(); setTimeout(o.next, 450); };
+        addEventListener("click", trap, true);
+        unbind = function () { removeEventListener("click", trap, true); };
+      } else if (o.next) {
         var hit = function () { end(); setTimeout(o.next, 450); };
         target.addEventListener("click", hit);
         unbind = function () { target.removeEventListener("click", hit); };
@@ -81,19 +86,22 @@
   function welcome() {
     show({
       title: "🎉 มีของใหม่",
-      html: "<ul><li><b>ประวัติรายงาน</b> เก็บฉบับที่คัดลอกไว้ให้</li><li><b>ช่องเวลา</b> ขึ้นสีแดงเมื่อพิมพ์ผิด</li></ul><p style='margin-top:8px'>ลองกดตามดู ใช้เวลาแป๊บเดียว</p>",
+      html: "<ul><li><b>ประวัติรายงาน</b> กดคัดลอกแล้วเก็บไว้ให้เอง</li><li><b>ช่องเวลา</b> ขึ้นสีแดงเมื่อพิมพ์ผิด</li></ul><p style='margin-top:8px'>ลองกดตามดู ใช้เวลาแป๊บเดียว</p>",
       buttons: [["ข้าม", "", function () { mark(); skip(); }], ["เริ่มเลย", "go", function () { mark(); step1(); }]]
     });
   }
   function step1() {
     demo(true);
-    show({ target: "#historyPill", step: 1, title: "ปุ่มใหม่ ประวัติ", html: "<p>👆 กดปุ่มที่เรืองแสงดูค่ะ</p>", next: step2 });
+    show({ target: "button.copy", fake: true, step: 1, title: "กดคัดลอก = บันทึกประวัติ", html: "<p>กดปุ่มนี้เมื่อไหร่ รายงานจะเข้าประวัติให้เอง ไม่ต้องกดบันทึกแยก</p><p style='margin-top:6px'>ลองกดดูค่ะ (รอบนี้ไม่คัดลอกจริง)</p>", next: step2 });
   }
   function step2() {
-    show({ target: ".hs-b", step: 2, title: "คัดลอกข้อความ", html: "<p>ได้ข้อความฉบับเดิมไปวางในไลน์ ไม่ต้องกรอกใหม่ ลองกดดูค่ะ</p>", next: step3 });
+    show({ target: "#historyPill", step: 2, title: "ดูได้ที่ปุ่มประวัติ", html: "<p>👆 กดปุ่มที่เรืองแสงดูค่ะ</p>", next: step3 });
   }
   function step3() {
-    show({ target: ".hs-a", step: 3, title: "แก้ข้อมูลเดิม", html: "<p>ดึงข้อมูลเก่ากลับมาใส่ช่องกรอก เพื่อแก้หรือเติมต่อ ลองกดดูค่ะ</p>", next: done });
+    show({ target: ".hs-b", step: 3, title: "คัดลอกข้อความ", html: "<p>ได้ข้อความฉบับเดิมไปวางในไลน์ ไม่ต้องกรอกใหม่ ลองกดดูค่ะ</p>", next: step4 });
+  }
+  function step4() {
+    show({ target: ".hs-a", step: 4, title: "แก้ข้อมูลเดิม", html: "<p>ดึงข้อมูลเก่ากลับมาใส่ช่องกรอก เพื่อแก้หรือเติมต่อ ลองกดดูค่ะ</p>", next: done });
   }
   function done() {
     demo(false);
