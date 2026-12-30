@@ -1,4 +1,4 @@
-/* Tutorial แนะนำของใหม่ (ตัวลอง): จอมืด เหลือปุ่มที่ต้องกด กดตามแล้วไปขั้นถัดไป */
+/* Tutorial แนะนำของใหม่: จอมืด เหลือปุ่มที่ต้องกด กดตามแล้วไปขั้นถัดไป */
 (function () {
   "use strict";
   var $ = function (s) { return document.querySelector(s); };
@@ -37,7 +37,7 @@
     box.innerHTML = "<h3>" + o.title + "</h3>" + o.html;
     var row = document.createElement("div"); row.className = "tu-row"; box.appendChild(row);
     if (o.step) { var s = document.createElement("span"); s.textContent = "ขั้นที่ " + o.step + " จาก 3"; row.appendChild(s); }
-    (o.buttons || [["ข้าม", "", end]]).forEach(function (b) { button(row, b[0], b[1], b[2]); });
+    (o.buttons || [["ข้าม", "", skip]]).forEach(function (b) { button(row, b[0], b[1], b[2]); });
     if (target) {
       target.scrollIntoView({ block: "center" });
       if (o.next) {
@@ -64,14 +64,29 @@
     })();
   }
 
+  var KEY = "tutorial_history";
+  // URL ตอนเปิดหน้า (handoff ลบ #h= ออกไปก่อน จึงดูจาก location ตรงๆ ไม่ได้)
+  var nav = performance.getEntriesByType("navigation")[0];
+  var fromLink = /[#?&]h=/.test((nav && nav.name) || location.href);
+  function demo(on) { if (window.ReportHistory) window.ReportHistory.demo = on; }
+  function skip() {
+    end(); demo(false);
+    var sheet = $(".hs"); if (sheet) sheet.remove();
+  }
+  function mark() {
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    if (/[?&]tutorial=1/.test(location.search)) history.replaceState(null, "", location.pathname);
+  }
+
   function welcome() {
     show({
       title: "🎉 มีของใหม่",
       html: "<ul><li><b>ประวัติรายงาน</b> เก็บฉบับที่คัดลอกไว้ให้</li><li><b>ช่องเวลา</b> ขึ้นสีแดงเมื่อพิมพ์ผิด</li></ul><p style='margin-top:8px'>ลองกดตามดู ใช้เวลาแป๊บเดียว</p>",
-      buttons: [["ข้าม", "", end], ["เริ่มเลย", "go", step1]]
+      buttons: [["ข้าม", "", function () { mark(); skip(); }], ["เริ่มเลย", "go", function () { mark(); step1(); }]]
     });
   }
   function step1() {
+    demo(true);
     show({ target: "#historyPill", step: 1, title: "ปุ่มใหม่ ประวัติ", html: "<p>👆 กดปุ่มที่เรืองแสงดูค่ะ</p>", next: step2 });
   }
   function step2() {
@@ -81,24 +96,21 @@
     show({ target: ".hs-a", step: 3, title: "แก้ข้อมูลเดิม", html: "<p>ดึงข้อมูลเก่ากลับมาใส่ช่องกรอก เพื่อแก้หรือเติมต่อ ลองกดดูค่ะ</p>", next: done });
   }
   function done() {
+    demo(false);
     show({
-      target: "#flight", title: "เรียบร้อย ✓",
-      html: "<p>ข้อมูลกลับมาอยู่ในช่องกรอกแล้ว แก้ต่อได้เลย</p>",
-      buttons: [["ดูอีกครั้ง", "", function () { location.reload(); }], ["เสร็จ", "go", end]]
+      title: "เรียบร้อย ✓",
+      html: "<p>เมื่อกี้เป็นตัวอย่าง ของที่กรอกไว้ไม่เปลี่ยน</p><p style='margin-top:6px'>ดูวิธีใช้ซ้ำได้ที่หน้า Change log</p>",
+      buttons: [["ดูอีกครั้ง", "", step1], ["เสร็จ", "go", end]]
     });
   }
 
-  // ใส่ประวัติตัวอย่าง 1 ฉบับ แล้วล้างช่องกรอกก่อนเริ่มสอน
-  function seed() {
-    var sample = { airline: "SAMPLE AIR", flight: "XX101", sobt: "08.15" };
-    function fill(v) { Object.keys(sample).forEach(function (id) { var e = document.getElementById(id); e.value = v ? sample[id] : ""; e.dispatchEvent(new Event("input", { bubbles: true })); }); }
-    fill(true);
+  addEventListener("load", function () {
     setTimeout(function () {
-      localStorage.setItem("rep_history:try", JSON.stringify([{ at: Date.now(), title: sample.flight, text: document.getElementById("out").textContent, code: window.__handoff.makeCode().code }]));
-      fill(false);
+      var force = /[?&]tutorial=1/.test(location.search), seen;
+      try { seen = localStorage.getItem(KEY); } catch (e) { return; }
+      // ไม่ขวางตอนเปิดลิงก์ส่งต่อข้อมูล (#h=)
+      if ((seen && !force) || fromLink || !$("#historyPill")) return;
       welcome();
-    }, 300);
-  }
-
-  addEventListener("load", function () { setTimeout(seed, 200); });
+    }, 600);
+  });
 })();

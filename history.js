@@ -1,4 +1,4 @@
-/* ประวัติรายงาน (ตัวลอง): เก็บ 20 ฉบับล่าสุดที่คัดลอก ไว้ในเครื่องนี้เท่านั้น แยกตามฟอร์ม */
+/* ประวัติรายงาน: เก็บ 20 ฉบับล่าสุดที่คัดลอก ไว้ในเครื่องนี้เท่านั้น แยกตามฟอร์ม */
 (function () {
   "use strict";
   var MAX = 20, KEY = "rep_history:" + location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop();
@@ -10,9 +10,10 @@
   function record(text) {
     if (!window.__handoff || !text) return;
     var code = window.__handoff.makeCode().code;
-    var f = document.querySelector('[data-k="flight"], #flight, #flightNo');
-    var list = load().filter(function (x) { return x.text !== text; });
-    list.unshift({ at: Date.now(), title: (f && f.value.trim()) || "ไม่ระบุเที่ยวบิน", text: text, code: code });
+    // รายงานล่าช้ามีหลายเที่ยวบินได้ และข้อความไม่มีเลขเที่ยวบิน จึงเอาทุกช่องมาตั้งชื่อ และถือว่าซ้ำเมื่อข้อมูลในฟอร์มตรงกันด้วย
+    var title = Array.prototype.map.call(document.querySelectorAll('[data-k="flight"], #flight, #flightNo'), function (f) { return f.value.trim(); }).filter(Boolean).join(", ");
+    var list = load().filter(function (x) { return x.text !== text || x.code !== code; });
+    list.unshift({ at: Date.now(), title: title || "ไม่ระบุเที่ยวบิน", text: text, code: code });
     save(list);
   }
 
@@ -29,7 +30,8 @@
   // ตัวอย่างข้อความ: เริ่มจากบรรทัดที่มีเลขเที่ยวบิน จะได้ไม่เห็นแต่หัวจดหมายซ้ำกัน
   function preview(x) {
     var lines = x.text.split("\n").filter(function (l) { return l.trim(); });
-    var i = lines.findIndex(function (l) { return l.indexOf(x.title) >= 0; });
+    var tight = function (s) { return s.replace(/\s/g, ""); };
+    var i = lines.findIndex(function (l) { return tight(l).indexOf(tight(x.title)) >= 0; });
     return lines.slice(i < 0 ? 3 : i).join("\n");
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -48,12 +50,16 @@
     ".hs-foot{display:flex;gap:8px}";
   document.head.appendChild(css);
 
+  // demo = ตอนสอนใช้งาน: โชว์ข้อมูลตัวอย่าง ปุ่มไม่แตะฟอร์ม คลิปบอร์ด หรือประวัติจริง
+  var api = window.ReportHistory = { demo: false };
+
   function open() {
+    var demo = api.demo;
     var sheet = el("div", "hs"), card = el("div", "hs-card");
     function close() { sheet.remove(); }
     function draw() {
       card.textContent = "";
-      var list = load();
+      var list = demo ? [{ at: Date.now(), title: "XX101 (ตัวอย่าง)", text: "เที่ยวบิน XX101 (ตัวอย่าง)\nเวลา 08.15 น." }] : load();
       card.appendChild(el("h3", null, "ประวัติรายงาน (ข้อมูลเก่า)"));
       card.appendChild(el("div", "hs-sub", "20 ฉบับล่าสุดที่คัดลอก · เก็บในเครื่องนี้เท่านั้น"));
       if (!list.length) card.appendChild(el("div", "hs-item", "ยังไม่มีประวัติ กดคัดลอกรายงานแล้วจะขึ้นที่นี่"));
@@ -63,13 +69,13 @@
         it.appendChild(head); it.appendChild(el("div", "hs-prev", preview(x)));
         var row = el("div", "hs-row");
         var a = el("button", "hs-a", "✏️ แก้ข้อมูลเดิม");
-        a.onclick = function () { if (window.__handoff.applyImport(x.code) === "ok") close(); };
+        a.onclick = function () { if (demo || window.__handoff.applyImport(x.code) === "ok") close(); };
         var b = el("button", "hs-b", "📋 คัดลอกข้อความ");
-        b.onclick = function () { navigator.clipboard.writeText(x.text).then(function () { b.textContent = "คัดลอกแล้ว ✓"; }); };
+        b.onclick = function () { (demo ? Promise.resolve() : navigator.clipboard.writeText(x.text)).then(function () { b.textContent = "คัดลอกแล้ว ✓"; }); };
         row.appendChild(a); row.appendChild(b); it.appendChild(row); card.appendChild(it);
       });
       var foot = el("div", "hs-foot");
-      if (list.length) {
+      if (list.length && !demo) {
         var c = el("button", "hs-m", "ล้างประวัติ");
         c.onclick = function () { if (confirm("ล้างประวัติรายงานของฟอร์มนี้ทั้งหมด?")) { save([]); draw(); } };
         foot.appendChild(c);
