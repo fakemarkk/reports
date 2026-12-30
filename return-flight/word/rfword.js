@@ -15,6 +15,7 @@ function normTime(x){
   let h,m;
   if(x.includes(".")){[h,m]=x.split(".");}
   else{if(x.length<=2){h=x;m="00"}else{h=x.slice(0,x.length-2);m=x.slice(-2)}}
+  if(x.split(".").length>2||(h||"").length>2||(m||"").length>2) return x; // ยาวเกินรูปแบบเวลา: ไม่ตัดทิ้งเอง ให้ช่องเตือน
   h=(h||"0").padStart(2,"0").slice(-2); m=(m||"0").padEnd(2,"0").slice(0,2);
   return h+"."+m;
 }

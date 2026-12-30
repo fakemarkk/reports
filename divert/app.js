@@ -67,6 +67,7 @@
       if (d.length <= 2) { h = d; m = "00"; }
       else { h = d.slice(0, d.length - 2); m = d.slice(-2); }
     }
+    if(x.split(".").length>2||(h||"").length>2||(m||"").length>2) return x; // ยาวเกินรูปแบบเวลา: ไม่ตัดทิ้งเอง ให้ช่องเตือน
     h = (h || "0").padStart(2, "0").slice(-2);
     m = (m || "0").padEnd(2, "0").slice(0, 2);
     return h + "." + m;

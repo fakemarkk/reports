@@ -417,6 +417,7 @@ addEventListener("load",function(){sw.register("../sw.js",{scope:"../"}).then(fu
       try{ if(typeof paintUnit==="function") paintUnit(); }catch(e){}
     }
     try{ if(typeof loadDraft==="function") loadDraft(); }catch(e){}
+    try{ renderCards(); }catch(e){}
     try{ if(typeof build==="function") build(); }catch(e){}
     try{ if(typeof paintUnit==="function") paintUnit(); }catch(e){}
   }
@@ -429,5 +430,6 @@ addEventListener("load",function(){sw.register("../sw.js",{scope:"../"}).then(fu
 
 </script>
 
+<script src="../timecheck.js"></script>
 </body>
 </html>
